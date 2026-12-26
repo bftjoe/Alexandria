@@ -109,8 +109,8 @@ void ParsePosition(const std::string& command, Position* pos, std::vector<Zobris
 }
 
 // parse UCI "go" command, returns true if we have to search afterwards and false otherwise
-bool ParseGo(const std::string& line, SearchInfo* info, Position* pos, std::vector<ZobristKey>& keyHistory) {
-    info->Reset();
+bool ParseGo(const std::string& line, Position* pos, std::vector<ZobristKey>& keyHistory) {
+    searchInfo.Reset();
     int depth = -1, movetime = -1;
     int movestogo;
     int time = -1, inc = 0;
@@ -138,23 +138,23 @@ bool ParseGo(const std::string& line, SearchInfo* info, Position* pos, std::vect
 
         if (tokens.at(i) == "wtime" && pos->side == WHITE) {
             time = std::stoi(tokens[i + 1]);
-            info->timeset = true;
+            searchInfo.timeset = true;
         }
         if (tokens.at(i) == "btime" && pos->side == BLACK) {
             time = std::stoi(tokens[i + 1]);
-            info->timeset = true;
+            searchInfo.timeset = true;
         }
 
         if (tokens.at(i) == "movestogo") {
             movestogo = std::stoi(tokens[i + 1]);
             if (movestogo > 0)
-                info->movestogo = movestogo;
+                searchInfo.movestogo = movestogo;
         }
 
         if (tokens.at(i) == "movetime") {
             movetime = std::stoi(tokens[i + 1]);
             time = movetime;
-            info->movetimeset = true;
+            searchInfo.movetimeset = true;
         }
 
         if (tokens.at(i) == "depth") {
@@ -162,18 +162,18 @@ bool ParseGo(const std::string& line, SearchInfo* info, Position* pos, std::vect
         }
 
         if (tokens.at(i) == "nodes") {
-            info->nodeset = true;
-            info->nodeslimit = std::stoi(tokens[i + 1]);
+            searchInfo.nodeset = true;
+            searchInfo.nodeslimit = std::stoi(tokens[i + 1]);
         }
     }
 
-    info->starttime = GetTimeMs();
-    info->depth = depth;
+    searchInfo.starttime = GetTimeMs();
+    searchInfo.depth = depth;
     // calculate time allocation for the move
-    Optimum(info, time, inc);
+    Optimum(time, inc);
 
     if (depth == -1) {
-        info->depth = MAXDEPTH;
+        searchInfo.depth = MAXDEPTH;
     }
     return true;
 }
@@ -253,11 +253,11 @@ void UciLoop(int argc, char** argv) {
                 ParsePosition("position startpos", &td->pos, td->keyHistory, uciOptions.chess960);
             }
             // call parse go function
-            bool search = ParseGo(input, &td->info, &td->pos, td->keyHistory);
+            bool search = ParseGo(input, &td->pos, td->keyHistory);
             // Start search in a separate thread
             if (search) {
                 threads_state = Search;
-                main_thread = std::thread(RootSearch, td->info.depth, td, &uciOptions);
+                main_thread = std::thread(RootSearch, searchInfo.depth, td, &uciOptions);
             }
         }
 
@@ -308,7 +308,7 @@ void UciLoop(int argc, char** argv) {
                 // Stop helper threads
                 StopHelperThreads();
                 // stop main thread search
-                td->info.stopped = true;
+                searchInfo.stopped.store(true);
                 if (main_thread.joinable())
                     main_thread.join();
             }
@@ -318,7 +318,7 @@ void UciLoop(int argc, char** argv) {
         // parse UCI "position" command
         else if (input == "wait") {
             // call parse position function
-            while (!td->info.stopped) {
+            while (!searchInfo.stopped.load()) {
                 ;
             }
             if (main_thread.joinable())
@@ -331,7 +331,7 @@ void UciLoop(int argc, char** argv) {
                 // Stop helper threads
                 StopHelperThreads();
                 // stop main thread search
-                td->info.stopped = true;
+                searchInfo.stopped.store(true);
             }
             // Join previous search thread if it exists
             if (main_thread.joinable())

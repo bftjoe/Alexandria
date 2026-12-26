@@ -1,11 +1,10 @@
 #pragma once
 
-struct SearchInfo;
 struct ThreadData;
 
-void Optimum(SearchInfo* info, int time, int inc);
-[[nodiscard]] bool StopEarly(const SearchInfo* info);
-[[nodiscard]] bool TimeOver(const SearchInfo* info);
-[[nodiscard]] bool NodesOver(const SearchInfo* info);
+void Optimum(int time, int inc);
+[[nodiscard]] bool StopEarly();
+[[nodiscard]] bool TimeOver(const ThreadData* td);
+[[nodiscard]] bool NodesOver(const ThreadData* td);
 void ScaleTm(ThreadData* td, const int bestMoveStabilityFactor, const int evalStabilityFactor,
 			 const int currentScore, const int prevIdScore, const int prevSearchScore);

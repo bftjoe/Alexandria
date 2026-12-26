@@ -4,7 +4,9 @@
 $ git clone https://github.com/PGG106/Alexandria
 $ cd alexandria
 ```
-Download the latest neural network for Alexandria from this [repository](https://github.com/PGG106/Alexandria-networks/releases) and save it in the source root as `nn.net`.
+The build automatically downloads the latest neural network from the
+[Alexandria networks repository](https://github.com/PGG106/Alexandria-networks/releases)
+when `nn.net` is missing.
 ```bash
 $ make 
 $ ./Alexandria

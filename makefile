@@ -2,6 +2,7 @@ _THIS       := $(realpath $(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 _ROOT       := $(_THIS)
 EVALFILE     = nn.net
 EVALFILE_PROCESSED = processed.net
+EVALFILE_URL = https://github.com/PGG106/Alexandria-networks/releases/latest/download/nn.net
 CXX         := g++
 TARGET      := Alexandria
 WARNINGS     = -Wall -Wcast-qual -Wextra -Wshadow -Wdouble-promotion -Wformat=2 -Wnull-dereference -Wlogical-op -Wold-style-cast -Wundef -pedantic
@@ -136,6 +137,13 @@ EXE	    := $(NAME)$(SUFFIX)
 
 .PHONY:	all
 .DEFAULT_GOAL := all
+
+# Download the default network when it is missing
+$(EVALFILE):
+	$(info Downloading network $(EVALFILE))
+	curl --fail --location --show-error --output $@.tmp $(EVALFILE_URL) \
+		&& mv -f $@.tmp $@ \
+		|| { rm -f $@.tmp; exit 1; }
 
 # Process the network file
 $(EVALFILE_PROCESSED): $(EVALFILE)

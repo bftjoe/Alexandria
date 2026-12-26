@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <atomic>
 #include <vector>
 #include <thread>
 #include "history.h"
@@ -23,26 +24,23 @@ struct SearchInfo {
     uint64_t stoptimeMax = 0;
     // max depth to reach for depth limited searches
     int depth = -1;
-    int seldepth = -1;
     // types of search limits
     bool timeset = false;
     bool nodeset = false;
     bool movetimeset = false;
 
     int movestogo = 0;
-    uint64_t nodes = 0;
     uint64_t nodeslimit = 0;
 
-    bool stopped = false;
+    std::atomic<bool> stopped = false;
 
     inline void Reset() {
         depth = 0;
-        nodes = 0;
         starttime = 0;
         stoptimeOpt = 0;
         stoptimeMax = 0;
         movestogo = 0;
-        stopped = false;
+        stopped.store(false);
         timeset = false;
         movetimeset = false;
         nodeset = false;
@@ -76,7 +74,8 @@ struct ThreadData {
     int id = 0;
     Position pos;
     SearchData sd;
-    SearchInfo info;
+    uint64_t nodes = 0;
+    int seldepth = -1;
     std::vector<ZobristKey> keyHistory;
     int RootDepth;
     int nmpPlies;
@@ -93,20 +92,20 @@ struct ThreadData {
 inline std::vector<std::thread> threads;
 // global vector of thread_datas
 inline std::vector<ThreadData> threads_data;
+// global search info shared by all threads
+inline SearchInfo searchInfo;
 
 [[nodiscard]] inline uint64_t GetTotalNodes() {
     uint64_t nodes = 0ULL;
     for (const auto& td : threads_data) {
-        nodes += td.info.nodes;
+        nodes += td.nodes;
     }
     return nodes;
 }
 
 inline void StopHelperThreads() {
     // Stop helper threads
-    for (auto& td : threads_data) {
-        td.info.stopped = true;
-    }
+    searchInfo.stopped.store(true);
 
     for (auto& th : threads) {
         if (th.joinable())

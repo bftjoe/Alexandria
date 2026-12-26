@@ -5,7 +5,6 @@
 #include "move.h"
 
 struct Position;
-struct SearchInfo;
 
 struct UciOptions {
     uint64_t Hash = 16;
@@ -25,7 +24,7 @@ inline bool tryhardmode = false;
 void ParsePosition(const std::string& command, Position* pos, std::vector<ZobristKey>& keyHistory, bool chess960 = false);
 
 // parse UCI "go" command
-[[nodiscard]] bool ParseGo(const std::string& line, SearchInfo* info, Position* pos, std::vector<ZobristKey>& keyHistory);
+[[nodiscard]] bool ParseGo(const std::string& line, Position* pos, std::vector<ZobristKey>& keyHistory);
 
 // main UCI loop
 void UciLoop(int argc, char** argv);
